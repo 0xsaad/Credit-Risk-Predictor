@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Credit Risk Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e3dfd8;
+    --text: #1a1814;
+    --muted: #8a8680;
+    --accent: #1a1814;
+    --good: #2d6a4f;
+    --good-bg: #d8f3dc;
+    --bad: #b5160b;
+    --bad-bg: #fde8e6;
+    --bar: #c8b89a;
+    --bar-fill: #1a1814;
+    --radius: 12px;
+    --transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 48px;
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  header span {
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  /* ── Layout ── */
+  main {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 0;
+    min-height: calc(100vh - 89px);
+  }
+
+  /* ── Form panel ── */
+  .form-panel {
+    padding: 48px;
+    border-right: 1px solid var(--border);
+  }
+
+  .panel-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 32px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--muted);
+    margin: 36px 0 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .field input,
+  .field select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+  }
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8680' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--text);
+    box-shadow: 0 0 0 3px rgba(26,24,20,0.07);
+  }
+
+  .submit-btn {
+    margin-top: 40px;
+    width: 100%;
+    padding: 15px;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+  }
+  .submit-btn:hover { background: #333; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* ── Result panel ── */
+  .result-panel {
+    padding: 48px 40px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .result-idle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .result-idle svg { opacity: 0.3; }
+  .result-idle p { font-size: 0.85rem; }
+
+  .result-content { display: none; flex-direction: column; gap: 32px; }
+  .result-content.visible { display: flex; animation: fadeSlide 0.4s ease; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Verdict */
+  .verdict {
+    padding: 28px;
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .verdict.good { background: var(--good-bg); }
+  .verdict.bad  { background: var(--bad-bg); }
+
+  .verdict-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .verdict.good .verdict-label { color: var(--good); }
+  .verdict.bad  .verdict-label { color: var(--bad); }
+
+  .verdict-result {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    letter-spacing: -0.03em;
+  }
+  .verdict.good .verdict-result { color: var(--good); }
+  .verdict.bad  .verdict-result { color: var(--bad); }
+
+  /* Probabilities */
+  .prob-section { display: flex; flex-direction: column; gap: 14px; }
+  .prob-row { display: flex; flex-direction: column; gap: 6px; }
+  .prob-meta { display: flex; justify-content: space-between; align-items: center; }
+  .prob-name { font-size: 0.8rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .prob-pct  { font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .prob-track {
+    height: 5px;
+    background: var(--bar);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .prob-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .prob-fill.good { background: var(--good); }
+  .prob-fill.bad  { background: var(--bad); }
+
+  /* Feature importances */
+  .feat-section { display: flex; flex-direction: column; gap: 10px; }
+  .feat-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .feat-row { display: flex; flex-direction: column; gap: 5px; }
+  .feat-meta { display: flex; justify-content: space-between; }
+  .feat-name { font-size: 0.8rem; color: var(--text); }
+  .feat-val  { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .feat-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .feat-fill {
+    height: 100%;
+    background: var(--bar-fill);
+    border-radius: 99px;
+    transition: width 0.6s 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Footer note */
+  .model-note {
+    margin-top: auto;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Error */
+  .error-msg {
+    background: var(--bad-bg);
+    color: var(--bad);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* Loading spinner */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    .result-panel { border-top: 1px solid var(--border); }
+    header { padding: 20px 24px; }
+    .form-panel { padding: 32px 24px; }
+    .result-panel { padding: 32px 24px; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Credit Risk Predictor</h1>
+  <span>Random Forest · German Credit Data · 77.5% Accuracy</span>
+</header>
+
+<main>
+  <!-- ── FORM ── -->
+  <section class="form-panel">
+    <p class="panel-label">Applicant Information</p>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="age" min="18" max="100" placeholder="e.g. 35" />
+      </div>
+      <div class="field">
+        <label>Sex</label>
+        <select id="sex">
+          <option value="">Select</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Job Level</label>
+        <select id="job">
+          <option value="">Select</option>
+          <option value="0">0 — Unskilled, non-resident</option>
+          <option value="1">1 — Unskilled, resident</option>
+          <option value="2">2 — Skilled</option>
+          <option value="3">3 — Highly skilled</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="section-title">Financial Profile</p>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Credit Amount (€)</label>
+        <input type="number" id="credit_amount" min="100" placeholder="e.g. 5000" />
+      </div>
+      <div class="field">
+        <label>Duration (months)</label>
+        <input type="number" id="duration" min="1" max="120" placeholder="e.g. 24" />
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:24px">
+      <div class="field">
+        <label>Saving Accounts</label>
+        <select id="saving_accounts">
+          <option value="">Select</option>
+          <option value="little">Little</option>
+          <option value="moderate">Moderate</option>
+          <option value="quite rich">Quite Rich</option>
+          <option value="rich">Rich</option>
+          <option value="unknown">Unknown / N/A</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Checking Account</label>
+        <select id="checking_account">
+          <option value="">Select</option>
+          <option value="little">Little</option>
+          <option value="moderate">Moderate</option>
+          <option value="rich">Rich</option>
+          <option value="unknown">Unknown / N/A</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="section-title">Loan Details</p>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Housing</label>
+        <select id="housing">
+          <option value="">Select</option>
+          <option value="own">Own</option>
+          <option value="free">Free</option>
+          <option value="rent">Rent</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Purpose</label>
+        <select id="purpose">
+          <option value="">Select</option>
+          <option value="car">Car</option>
+          <option value="furniture/equipment">Furniture / Equipment</option>
+          <option value="radio/TV">Radio / TV</option>
+          <option value="domestic appliances">Domestic Appliances</option>
+          <option value="repairs">Repairs</option>
+          <option value="education">Education</option>
+          <option value="business">Business</option>
+          <option value="vacation/others">Vacation / Others</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="error-msg" class="error-msg"></div>
+
+    <button class="submit-btn" id="predict-btn" onclick="predict()">
+      <span id="btn-text">Analyse Risk</span>
+      <div class="spinner" id="spinner"></div>
+    </button>
+  </section>
+
+  <!-- ── RESULT ── -->
+  <aside class="result-panel">
+    <div class="result-idle" id="result-idle">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="16" width="32" height="22" rx="3" stroke="#8a8680" stroke-width="1.5"/>
+        <path d="M16 16V13a8 8 0 0116 0v3" stroke="#8a8680" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="24" cy="27" r="3" stroke="#8a8680" stroke-width="1.5"/>
+      </svg>
+      <p>Fill in applicant details<br>to see the risk assessment.</p>
+    </div>
+
+    <div class="result-content" id="result-content">
+      <!-- Verdict -->
+      <div class="verdict" id="verdict-box">
+        <div class="verdict-label">Credit Risk</div>
+        <div class="verdict-result" id="verdict-text">—</div>
+      </div>
+
+      <!-- Probabilities -->
+      <div class="prob-section">
+        <div class="prob-row">
+          <div class="prob-meta">
+            <span class="prob-name">Good Credit</span>
+            <span class="prob-pct" id="prob-good-pct">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill good" id="bar-good" style="width:0%"></div></div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-meta">
+            <span class="prob-name">Credit Risk</span>
+            <span class="prob-pct" id="prob-bad-pct">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill bad" id="bar-bad" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Feature importances -->
+      <div class="feat-section">
+        <div class="feat-title">Top Influencing Factors</div>
+        <div id="feat-list"></div>
+      </div>
+
+      <div class="model-note">
+        Predictions made by a tuned Random Forest (200 trees, max depth 10) trained on 800 samples from the German Credit dataset. Model accuracy: <strong>77.5%</strong> on held-out test set.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+async function predict() {
+  const fields = {
+    age: document.getElementById('age').value,
+    sex: document.getElementById('sex').value,
+    job: document.getElementById('job').value,
+    housing: document.getElementById('housing').value,
+    saving_accounts: document.getElementById('saving_accounts').value,
+    checking_account: document.getElementById('checking_account').value,
+    credit_amount: document.getElementById('credit_amount').value,
+    duration: document.getElementById('duration').value,
+    purpose: document.getElementById('purpose').value,
+  };
+
+  // Validate
+  const missing = Object.entries(fields).filter(([, v]) => !v);
+  const errEl = document.getElementById('error-msg');
+  if (missing.length) {
+    errEl.textContent = 'Please fill in all fields before analysing.';
+    errEl.classList.add('visible');
+    return;
+  }
+  errEl.classList.remove('visible');
+
+  // Loading state
+  const btn = document.getElementById('predict-btn');
+  const btnText = document.getElementById('btn-text');
+  const spinner = document.getElementById('spinner');
+  btn.disabled = true;
+  btnText.style.display = 'none';
+  spinner.style.display = 'block';
+
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      errEl.textContent = 'Error: ' + data.error;
+      errEl.classList.add('visible');
+      return;
+    }
+
+    renderResult(data);
+  } catch (e) {
+    errEl.textContent = 'Could not reach prediction server. Is Flask running?';
+    errEl.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    btnText.style.display = 'block';
+    spinner.style.display = 'none';
+  }
+}
+
+function renderResult(data) {
+  // Hide idle, show result
+  document.getElementById('result-idle').style.display = 'none';
+  const rc = document.getElementById('result-content');
+  rc.classList.remove('visible');
+  void rc.offsetWidth; // reflow for animation
+  rc.classList.add('visible');
+
+  // Verdict
+  const box = document.getElementById('verdict-box');
+  const txt = document.getElementById('verdict-text');
+  box.className = 'verdict ' + data.prediction.toLowerCase();
+  txt.textContent = data.prediction + ' Credit';
+
+  // Bars
+  document.getElementById('prob-good-pct').textContent = data.probability_good + '%';
+  document.getElementById('prob-bad-pct').textContent  = data.probability_bad + '%';
+  setTimeout(() => {
+    document.getElementById('bar-good').style.width = data.probability_good + '%';
+    document.getElementById('bar-bad').style.width  = data.probability_bad  + '%';
+  }, 50);
+
+  // Feature importances
+  const maxImp = Math.max(...data.feature_importances.map(f => f.importance));
+  const list = document.getElementById('feat-list');
+  list.innerHTML = data.feature_importances.map(f => `
+    <div class="feat-row">
+      <div class="feat-meta">
+        <span class="feat-name">${f.feature}</span>
+        <span class="feat-val">${(f.importance * 100).toFixed(1)}%</span>
+      </div>
+      <div class="feat-track">
+        <div class="feat-fill" style="width:${(f.importance / maxImp * 100).toFixed(1)}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
